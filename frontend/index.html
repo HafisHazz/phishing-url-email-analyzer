@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Phishing URL &amp; Email Threat Analyzer</title>
+<style>
+  :root { --bg:#070b12; --card:#111827; --border:#1f2937; --text:#f8fafc; --muted:#94a3b8; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  body { background:var(--bg); color:var(--text); padding:2rem; line-height:1.5; }
+  .wrap { max-width:1100px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.25rem; margin-bottom:1.25rem; }
+  input, textarea, button { width:100%; padding:0.6rem 0.75rem; border-radius:8px; border:1px solid #334155; background:#090e18; color:var(--text); margin-bottom:0.75rem; }
+  button { width:auto; background:#dc2626; border-color:#dc2626; font-weight:600; cursor:pointer; }
+  .badge { padding:0.2rem 0.6rem; border-radius:999px; font-size:0.78rem; font-weight:700; }
+  .Malicious { background:#7f1d1d; color:#fca5a5; }
+  .Suspicious { background:#78350f; color:#fcd34d; }
+  .Low { background:#064e3b; color:#6ee7b7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Phishing URL &amp; Email Threat Analyzer</h1>
+  <p style="color:#94a3b8;margin-bottom:1.5rem;">URL Lexical/IDN Inspector &bull; SPF/DKIM/DMARC Spoofing &amp; Social-Engineering Detector</p>
+
+  <div class="card">
+    <h2 style="font-size:1.05rem;margin-bottom:0.65rem;">1. Inspect Suspicious URL</h2>
+    <input id="urlInput" value="http://192.168.1.50/microsoft-login-verify.xyz?user=test" />
+    <button id="urlBtn">Analyze URL</button>
+    <div id="urlResult" style="margin-top:0.5rem;"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1.05rem;margin-bottom:0.65rem;">2. Inspect Raw Email Headers &amp; Body</h2>
+    <textarea id="emailInput" rows="8">From: IT Support &lt;security@company-corp.com&gt;
+Reply-To: attacker@mail-verify.xyz
+Authentication-Results: spf=fail dkim=fail dmarc=fail
+Subject: Urgent: Verify your account within 24 hours
+
+Your mailbox will be suspended immediately. Click http://xn--micrsoft-73a.xyz/login-verify to confirm.</textarea>
+    <button id="emailBtn">Analyze Email</button>
+    <div id="emailResult" style="margin-top:0.5rem;"></div>
+  </div>
+</div>
+<script>
+const cls = v => v.startsWith("Low") ? "Low" : v;
+document.getElementById("urlBtn").addEventListener("click", async () => {
+  const r = await fetch("/api/analyze-url", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ url: document.getElementById("urlInput").value })
+  }).then(x => x.json());
+  document.getElementById("urlResult").innerHTML =
+    `<span class="badge ${cls(r.verdict)}">${r.verdict} (${r.risk_score}/100)</span><ul style="margin:.6rem 0 0 1.25rem">${r.signals.map(s => `<li>${s}</li>`).join("")}</ul>`;
+});
+
+document.getElementById("emailBtn").addEventListener("click", async () => {
+  const r = await fetch("/api/analyze-email", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ raw_email: document.getElementById("emailInput").value })
+  }).then(x => x.json());
+  document.getElementById("emailResult").innerHTML =
+    `<span class="badge ${cls(r.verdict)}">${r.verdict} (${r.risk_score}/100)</span><ul style="margin:.6rem 0 0 1.25rem">${r.findings.map(f => `<li>${f}</li>`).join("")}</ul>`;
+});
+</script>
+</body>
+</html>
